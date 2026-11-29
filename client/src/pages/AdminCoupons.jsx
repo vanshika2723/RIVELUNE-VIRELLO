@@ -10,6 +10,7 @@ import {
   Ticket,
   Settings,
   Store,
+  Boxes,
   Search,
   RefreshCw,
   Plus,

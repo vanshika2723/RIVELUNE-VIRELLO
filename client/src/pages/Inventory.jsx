@@ -10,6 +10,7 @@ import {
   Settings,
   Store,
   Boxes,
+  Truck,
   ChevronRight,
   ArrowUpRight,
   ArrowLeft,

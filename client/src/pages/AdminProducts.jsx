@@ -23,6 +23,8 @@ import {
   ImageOff,
   Layers,
   X,
+  
+  Truck,
   Plus,
   Pencil,
    CheckCircle2,

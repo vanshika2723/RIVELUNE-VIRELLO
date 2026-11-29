@@ -19,6 +19,7 @@ import {
   X,
   LoaderCircle,
   ChevronRight,
+  Truck,
   Tag,
   Percent,
   IndianRupee,

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -12,7 +11,7 @@ import {
   Clock,
   AlertTriangle,
   ArrowUpRight,
-    Truck,
+  Truck,
   Store,
   Boxes,
   ChevronRight,
@@ -22,6 +21,7 @@ import {
   TrendingDown,
   BarChart3,
   LoaderCircle,
+  LogOut,
 } from "lucide-react";
 
 const API_URL =
@@ -45,6 +45,14 @@ const formatGrowth = (value) => {
 const AdminDashboard = () => {
   const navigate = useNavigate();
 
+  // Admin Logout
+  const handleLogout = () => {
+    sessionStorage.removeItem("rivelune_admin_token");
+    sessionStorage.removeItem("rivelune_admin");
+
+    navigate("/login", { replace: true });
+  };
+
   const [analytics, setAnalytics] = useState(null);
   const [monthlyAnalytics, setMonthlyAnalytics] = useState(null);
 
@@ -65,12 +73,8 @@ const AdminDashboard = () => {
     { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
     { label: "Customers", icon: Users, path: "/admin/customers" },
     { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
-    { label: "Shipping", icon: Truck, path: "/admin/shipping" },{
-  label: "Returns",
-  icon: RefreshCw,
-  path: "/admin/returns",
-},
-    
+    { label: "Shipping", icon: Truck, path: "/admin/shipping" },
+    { label: "Returns", icon: RefreshCw, path: "/admin/returns" },
   ];
 
   const quickActions = [
@@ -108,7 +112,7 @@ const AdminDashboard = () => {
     const token = sessionStorage.getItem("rivelune_admin_token");
 
     if (!token) {
-      navigate("/admin/login", { replace: true });
+      navigate("/login", { replace: true });
       return;
     }
 
@@ -139,7 +143,9 @@ const AdminDashboard = () => {
         monthlyResponse.status === 403
       ) {
         sessionStorage.removeItem("rivelune_admin_token");
-        navigate("/admin/login", { replace: true });
+        sessionStorage.removeItem("rivelune_admin");
+
+        navigate("/login", { replace: true });
         return;
       }
 
@@ -160,14 +166,12 @@ const AdminDashboard = () => {
       if (productsResponse.ok) {
         const productsResult = await productsResponse.json();
 
-        // Support common API response structures
-        const products =
-          Array.isArray(productsResult)
-            ? productsResult
-            : productsResult.products ||
-              productsResult.data?.products ||
-              productsResult.data ||
-              [];
+        const products = Array.isArray(productsResult)
+          ? productsResult
+          : productsResult.products ||
+            productsResult.data?.products ||
+            productsResult.data ||
+            [];
 
         setInventoryProducts(Array.isArray(products) ? products : []);
       } else {
@@ -384,7 +388,7 @@ const AdminDashboard = () => {
             </h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               onClick={fetchDashboardData}
               disabled={refreshing}
@@ -403,6 +407,15 @@ const AdminDashboard = () => {
                 Admin Workspace
               </span>
             </div>
+
+            {/* Logout Button */}
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+            >
+              <LogOut size={15} />
+              Logout
+            </button>
 
             <div className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 text-sm font-semibold text-white">
               A
@@ -586,7 +599,6 @@ const AdminDashboard = () => {
               </div>
             </div>
 
-            {/* Inventory API error */}
             {inventoryError && (
               <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
                 <p className="text-xs text-amber-700">
@@ -780,6 +792,7 @@ const AdminDashboard = () => {
                         </th>
                       </tr>
                     </thead>
+
                     <tbody>
                       {topProducts.map((product, index) => (
                         <tr
@@ -796,9 +809,11 @@ const AdminDashboard = () => {
                               </span>
                             </div>
                           </td>
+
                           <td className="px-5 py-4 text-sm text-slate-600">
                             {formatNumber(product.total_sold)}
                           </td>
+
                           <td className="px-5 py-4 text-sm font-semibold text-slate-900">
                             {formatCurrency(product.total_revenue)}
                           </td>
@@ -841,6 +856,7 @@ const AdminDashboard = () => {
                       <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
                         <CreditCard size={18} />
                       </div>
+
                       <div>
                         <p className="text-sm font-semibold capitalize text-slate-800">
                           {(method.payment_method || "Unknown").replace(/_/g, " ")}
@@ -850,6 +866,7 @@ const AdminDashboard = () => {
                         </p>
                       </div>
                     </div>
+
                     <p className="mt-4 text-lg font-bold text-slate-900">
                       {formatCurrency(method.total_amount)}
                     </p>

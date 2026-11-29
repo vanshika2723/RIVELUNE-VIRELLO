@@ -102,7 +102,7 @@ export default function App() {
 
         {/* Admin Login */}
         <Route path="/admin" element={<Navigate to="/admin/login" replace />} />
-        <Route path="/admin/login" element={<AdminLogin />} />
+    <Route path="/admin/login" element={<Login />} />
 
         {/* Protected Admin Pages */}
         <Route

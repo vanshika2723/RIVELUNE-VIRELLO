@@ -83,7 +83,11 @@ const Inventory = () => {
     { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
     { label: "Customers", icon: Users, path: "/admin/customers" },
     { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
-    { label: "Settings", icon: Settings, path: "/admin/settings" },
+    { label: "Shipping", icon: Truck, path: "/admin/shipping" },{
+  label: "Returns",
+  icon: RefreshCw,
+  path: "/admin/returns",
+},
   ];
 
   // Fetch Inventory

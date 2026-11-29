@@ -399,10 +399,14 @@ export default function AdminCoupons() {
     { label: "Orders", icon: ShoppingBag, path: "/admin/orders" },
     { label: "Payments", icon: CreditCard, path: "/admin/payments" },
     { label: "Products", icon: Package, path: "/admin/products" },
-    { label: "Inventory", icon: Store, path: "/admin/inventory" },
+    { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
     { label: "Customers", icon: Users, path: "/admin/customers" },
     { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
-    { label: "Settings", icon: Settings, path: "/admin/settings" },
+    { label: "Shipping", icon: Truck, path: "/admin/shipping" },{
+  label: "Returns",
+  icon: RefreshCw,
+  path: "/admin/returns",
+},
   ];
 
   return (

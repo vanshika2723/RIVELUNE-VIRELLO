@@ -170,8 +170,11 @@ const placeOrder = async (req, res) => {
     const orderNumber =
       `RIV-${Date.now()}-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
 
+  
     // 12. Prepare order data
     const orderData = {
+      customer_id: req.customer.id,
+
       order_number: orderNumber,
       customer_name: String(customer.name).trim(),
       phone,
@@ -188,6 +191,7 @@ const placeOrder = async (req, res) => {
       shipping_fee,
       total_amount,
     };
+
 
     // 13. Save order and update stock atomically
     const savedOrder = await createOrder(orderData, orderItems);
@@ -820,6 +824,7 @@ const updateCourierTrackingController = async (req, res) => {
 // CUSTOMER RETURN / EXCHANGE REQUEST
 // SECURE ORDER VERIFICATION
 // ========================================
+
 const submitReturnRequestController = async (req, res) => {
   try {
     const {
@@ -828,6 +833,14 @@ const submitReturnRequestController = async (req, res) => {
       request_type,
       reason,
     } = req.body;
+
+    // Verify authenticated customer
+    if (!req.customer || !req.customer.id) {
+      return res.status(401).json({
+        success: false,
+        message: "Customer authentication required. Please login.",
+      });
+    }
 
     // Required fields validation
     if (
@@ -838,7 +851,8 @@ const submitReturnRequestController = async (req, res) => {
     ) {
       return res.status(400).json({
         success: false,
-        message: "Order number, phone, request type and reason are required.",
+        message:
+          "Order number, phone, request type and reason are required.",
       });
     }
 
@@ -850,7 +864,7 @@ const submitReturnRequestController = async (req, res) => {
       });
     }
 
-    // Verify order using order number + phone
+    // Find order using order number and phone
     const order = await getOrderByOrderNumberAndPhone(
       order_number.trim(),
       phone.trim()
@@ -863,22 +877,33 @@ const submitReturnRequestController = async (req, res) => {
       });
     }
 
+    // IMPORTANT: Verify order belongs to logged-in customer
+    if (Number(order.customer_id) !== Number(req.customer.id)) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to request a return for this order.",
+      });
+    }
+
     // Only Delivered orders are eligible
     if (order.order_status?.toLowerCase().trim() !== "delivered") {
       return res.status(400).json({
         success: false,
-        message: "Return or Exchange is only available for delivered orders.",
+        message:
+          "Return or Exchange is only available for delivered orders.",
       });
     }
-// Prevent duplicate active return / exchange requests
-const existingRequest = await checkExistingReturnRequest(order.id);
 
-if (existingRequest) {
-  return res.status(409).json({
-    success: false,
-    message: `You already have an active ${existingRequest.request_type} request for this order.`,
-  });
-}
+    // Prevent duplicate active return / exchange requests
+    const existingRequest = await checkExistingReturnRequest(order.id);
+
+    if (existingRequest) {
+      return res.status(409).json({
+        success: false,
+        message: `You already have an active ${existingRequest.request_type} request for this order.`,
+      });
+    }
+
     // Save verified server-side order information
     const result = await createReturnRequest({
       order_id: order.id,
@@ -894,6 +919,7 @@ if (existingRequest) {
       message: `${request_type} request submitted successfully.`,
       requestId: result.insertId,
     });
+
   } catch (error) {
     console.error("Return request error:", error);
 

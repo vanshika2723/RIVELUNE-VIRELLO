@@ -5,6 +5,7 @@ const customerAuth = require("../middleware/customerAuth");
 const express = require("express");
 const router = express.Router();
 const multer = require("multer");
+
 const validatePaymentImage = require("../middleware/validatePaymentImage");
 
 const {
@@ -20,13 +21,13 @@ const {
 
 const paymentUpload = require("../config/paymentUpload");
 
-// Create order - Customer authentication required
+// Create order - Customer login required
 router.post("/", customerAuth, placeOrder);
 
-// Guest order lookup
+// Guest / existing order lookup
 router.post("/lookup", lookupOrder);
 
-// Customer Return / Exchange Request
+// Return / Exchange - Customer login required
 router.post(
   "/return-request",
   customerAuth,
@@ -62,16 +63,17 @@ router.post(
   submitPayment
 );
 
-// Admin payment rejection route
+// Admin payment rejection
 router.post("/reject-payment", rejectPayment);
 
-// Admin: Update courier tracking details
+// Admin courier tracking
 router.put(
   "/admin/courier-tracking",
   adminAuth,
   updateCourierTrackingController
 );
 
+// Admin return requests
 router.get(
   "/admin/return-requests",
   adminAuth,

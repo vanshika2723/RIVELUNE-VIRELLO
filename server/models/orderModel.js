@@ -3,7 +3,13 @@ const db = require("../config/db");
 
 // Create order and decrement stock atomically
 
+
 const createOrder = async (orderData, items) => {
+  // Customer authentication check
+  if (!orderData.customer_id) {
+    throw new Error("Customer authentication required.");
+  }
+
   const connection = await new Promise((resolve, reject) => {
     db.getConnection((err, conn) => {
       if (err) return reject(err);
@@ -64,12 +70,11 @@ const createOrder = async (orderData, items) => {
       variantIds
     );
 
-    // Ensure all variants still exist and are active
     if (variants.length !== variantIds.length) {
       throw new Error("One or more selected variants are unavailable.");
     }
 
-    // Verify and decrement stock while rows are locked
+    // Verify and decrement stock
     for (const variant of variants) {
       const required = stockRequirements[variant.id];
       const available = Number(variant.stock_quantity || 0);
@@ -98,9 +103,10 @@ const createOrder = async (orderData, items) => {
       }
     }
 
-    // Insert order including coupon information
+    // Insert order including customer ID
     const orderQuery = `
       INSERT INTO orders (
+        customer_id,
         order_number,
         customer_name,
         phone,
@@ -117,10 +123,11 @@ const createOrder = async (orderData, items) => {
         shipping_fee,
         total_amount
       )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
     const orderValues = [
+      orderData.customer_id,
       orderData.order_number,
       orderData.customer_name,
       orderData.phone,
@@ -193,6 +200,7 @@ const createOrder = async (orderData, items) => {
     connection.release();
   }
 };
+
 
 // Find an order using order number and customer phone
 const getOrderByOrderNumberAndPhone = (orderNumber, phone) => {

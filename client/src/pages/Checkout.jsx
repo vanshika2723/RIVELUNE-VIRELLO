@@ -1,9 +1,7 @@
 
-
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { Link } from "react-router-dom";
 import {
   ArrowLeft,
   ShoppingBag,
@@ -13,6 +11,7 @@ import {
   CreditCard,
   CheckCircle2,
 } from "lucide-react";
+
 import { useCart } from "../context/CartContext";
 import WalletPaymentProof from "../components/WalletPaymentProof";
 
@@ -23,27 +22,18 @@ const formatPrice = (price) =>
   `PKR ${Number(price || 0).toLocaleString("en-PK")}`;
 
 export default function Checkout() {
-const {
-  cartItems,
-  cartTotal,
-  cartCount,
-  clearCart,
-  appliedCoupon,
-  discountAmount,
-  discountedTotal,
-} = useCart();
-const navigate = useNavigate();
+  const {
+    cartItems,
+    cartTotal,
+    cartCount,
+    clearCart,
+    appliedCoupon,
+    discountAmount,
+    discountedTotal,
+  } = useCart();
 
-useEffect(() => {
-  const token = sessionStorage.getItem("rivelune_customer_token");
+  const navigate = useNavigate();
 
-  if (!token) {
-    navigate("/login", {
-      replace: true,
-      state: { from: "/checkout" },
-    });
-  }
-}, [navigate]);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [loading, setLoading] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
@@ -60,13 +50,32 @@ useEffect(() => {
     order_notes: "",
   });
 
- // SHIPPING
-const shippingFee =
-  cartTotal >= 10000 ? 0 : cartItems.length > 0 ? 500 : 0;
+  // CUSTOMER AUTHENTICATION
+  useEffect(() => {
+    const token = sessionStorage.getItem(
+      "rivelune_customer_token"
+    );
 
-// FINAL TOTAL AFTER COUPON
-const grandTotal = discountedTotal + shippingFee;
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: { from: "/checkout" },
+      });
+    }
+  }, [navigate]);
 
+  // SHIPPING
+  const shippingFee =
+    cartTotal >= 10000
+      ? 0
+      : cartItems.length > 0
+      ? 500
+      : 0;
+
+  // FINAL TOTAL
+  const grandTotal = discountedTotal + shippingFee;
+
+  // CUSTOMER INPUT CHANGE
   const handleChange = (e) => {
     const { name, value } = e.target;
 
@@ -76,6 +85,7 @@ const grandTotal = discountedTotal + shippingFee;
     }));
   };
 
+  // PLACE ORDER
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
 
@@ -86,48 +96,64 @@ const grandTotal = discountedTotal + shippingFee;
       return;
     }
 
+    // Verify customer token
+    const token = sessionStorage.getItem(
+      "rivelune_customer_token"
+    );
+
+    if (!token) {
+      navigate("/login", {
+        replace: true,
+        state: { from: "/checkout" },
+      });
+      return;
+    }
+
     setLoading(true);
 
-  const payload = {
-  customer,
-  payment_method: paymentMethod,
+    const payload = {
+      customer,
+      payment_method: paymentMethod,
+      subtotal_amount: cartTotal,
+      coupon_code: appliedCoupon?.code || null,
+      discount_amount: discountAmount,
+      shipping_fee: shippingFee,
+      total_amount: grandTotal,
 
-  // PRICE DETAILS
-  subtotal_amount: cartTotal,
-  coupon_code: appliedCoupon?.code || null,
-  discount_amount: discountAmount,
-  shipping_fee: shippingFee,
-  total_amount: grandTotal,
+      items: cartItems.map((item) => ({
+        product_id: item.id,
+        product_name: item.name,
+        product_image: item.image,
+        size: item.size,
+        color: item.color,
+        quantity: item.quantity,
+        unit_price: item.price,
+      })),
+    };
 
-  items: cartItems.map((item) => ({
-    product_id: item.id,
-    product_name: item.name,
-    product_image: item.image,
-    size: item.size,
-    color: item.color,
-    quantity: item.quantity,
-    unit_price: item.price,
-  })),
-};
-
-console.log("ORDER PAYLOAD:", payload);
-console.table(payload.items);
-console.log("ORDER PAYLOAD:", payload);
-console.table(payload.items);
     try {
-     const token = sessionStorage.getItem("rivelune_customer_token");
-
-const response = await fetch(`${API_URL}/orders`, {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  },
-  body: JSON.stringify(payload),
-});
-      
+      const response = await fetch(`${API_URL}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(payload),
+      });
 
       const data = await response.json();
+
+      if (response.status === 401 || response.status === 403) {
+        sessionStorage.removeItem("rivelune_customer_token");
+        sessionStorage.removeItem("rivelune_customer");
+
+        navigate("/login", {
+          replace: true,
+          state: { from: "/checkout" },
+        });
+
+        return;
+      }
 
       if (!response.ok || !data.success) {
         throw new Error(
@@ -137,9 +163,11 @@ const response = await fetch(`${API_URL}/orders`, {
 
       setPlacedOrder(data.order);
       clearCart();
+
     } catch (error) {
       setOrderMessage(
-        error.message || "Unable to place order. Please try again."
+        error.message ||
+          "Unable to place order. Please try again."
       );
     } finally {
       setLoading(false);
@@ -153,7 +181,10 @@ const response = await fetch(`${API_URL}/orders`, {
         <div className="w-full max-w-xl rounded-2xl bg-white p-6 sm:p-10 shadow-xl shadow-black/5 border border-[#eeeae3] text-center">
 
           <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-[#edf5ed]">
-            <CheckCircle2 size={42} className="text-[#54785b]" />
+            <CheckCircle2
+              size={42}
+              className="text-[#54785b]"
+            />
           </div>
 
           <span className="text-xs font-semibold tracking-[0.3em] text-[#a58b65]">
@@ -172,6 +203,7 @@ const response = await fetch(`${API_URL}/orders`, {
             <p className="text-xs tracking-widest text-gray-500">
               ORDER NUMBER
             </p>
+
             <h2 className="mt-2 text-xl font-bold tracking-wider">
               {placedOrder.order_number}
             </h2>
@@ -179,7 +211,10 @@ const response = await fetch(`${API_URL}/orders`, {
 
           <div className="mt-6 space-y-4 text-left">
             <div className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500">Payment</span>
+              <span className="text-gray-500">
+                Payment
+              </span>
+
               <strong>
                 {placedOrder.payment_method === "cod"
                   ? "Cash on Delivery"
@@ -190,20 +225,29 @@ const response = await fetch(`${API_URL}/orders`, {
             </div>
 
             <div className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500">Order Total</span>
+              <span className="text-gray-500">
+                Order Total
+              </span>
+
               <strong>
                 {formatPrice(placedOrder.total_amount)}
               </strong>
             </div>
 
             <div className="flex justify-between gap-3 text-sm">
-              <span className="text-gray-500">Status</span>
-              <strong>{placedOrder.order_status}</strong>
+              <span className="text-gray-500">
+                Status
+              </span>
+
+              <strong>
+                {placedOrder.order_status}
+              </strong>
             </div>
           </div>
 
           <p className="mt-6 text-xs leading-6 text-gray-500">
-            Please save your order number to track your order later.
+            Please save your order number to track your
+            order later.
           </p>
 
           {["easypaisa", "jazzcash"].includes(
@@ -265,6 +309,7 @@ const response = await fetch(`${API_URL}/orders`, {
                 <h2 className="font-serif text-2xl text-[#25231f]">
                   Delivery Information
                 </h2>
+
                 <p className="mt-1 text-xs text-gray-400">
                   Where should we deliver your order?
                 </p>
@@ -297,6 +342,7 @@ const response = await fetch(`${API_URL}/orders`, {
 
               {/* PHONE AND EMAIL */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
                 <div>
                   <label className="mb-2 block text-xs font-semibold text-gray-700">
                     Phone Number *
@@ -359,6 +405,7 @@ const response = await fetch(`${API_URL}/orders`, {
 
               {/* CITY AND POSTAL CODE */}
               <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+
                 <div>
                   <label className="mb-2 block text-xs font-semibold text-gray-700">
                     City *
@@ -441,6 +488,7 @@ const response = await fetch(`${API_URL}/orders`, {
                 <h2 className="font-serif text-2xl text-[#25231f]">
                   Payment Method
                 </h2>
+
                 <p className="mt-1 text-xs text-gray-400">
                   Choose your preferred payment option.
                 </p>
@@ -500,6 +548,7 @@ const response = await fetch(`${API_URL}/orders`, {
                       <strong className="text-sm text-[#25231f]">
                         {method.title}
                       </strong>
+
                       <p className="mt-1 text-xs text-gray-500">
                         {method.description}
                       </p>
@@ -531,10 +580,12 @@ const response = await fetch(`${API_URL}/orders`, {
                 </p>
 
                 <div className="mt-5 space-y-4">
+
                   <div className="flex justify-between gap-3 border-b border-[#e9e1d4] pb-3">
                     <span className="text-xs text-gray-500">
                       Account / Wallet Number
                     </span>
+
                     <strong className="text-xs">
                       +92 321 577 2078
                     </strong>
@@ -544,6 +595,7 @@ const response = await fetch(`${API_URL}/orders`, {
                     <span className="text-xs text-gray-500">
                       Account Title
                     </span>
+
                     <strong className="text-xs">
                       Confirm before payment
                     </strong>
@@ -580,7 +632,10 @@ const response = await fetch(`${API_URL}/orders`, {
                   Order Summary
                 </h2>
 
-                <ShoppingBag size={21} className="text-[#a58b65]" />
+                <ShoppingBag
+                  size={21}
+                  className="text-[#a58b65]"
+                />
               </div>
 
               <p className="mt-2 text-xs text-gray-400">
@@ -650,126 +705,137 @@ const response = await fetch(`${API_URL}/orders`, {
             </div>
 
             {/* PRICE BREAKDOWN */}
-           {/* PRICE BREAKDOWN */}
-<div className="border-t border-[#eeeae3] p-6">
-  <div className="space-y-4">
+            <div className="border-t border-[#eeeae3] p-6">
+              <div className="space-y-4">
 
-    {/* SUBTOTAL */}
-    <div className="flex justify-between text-sm">
-      <span className="text-gray-500">
-        Items ({cartCount})
-      </span>
-      <span className="font-medium">
-        {formatPrice(cartTotal)}
-      </span>
-    </div>
+                {/* SUBTOTAL */}
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">
+                    Items ({cartCount})
+                  </span>
 
-    {/* APPLIED COUPON */}
-    {appliedCoupon && discountAmount > 0 && (
-      <div className="rounded-lg border border-[#e8e0d3] bg-[#faf8f4] p-3">
-        <div className="flex items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-semibold text-[#987b53]">
-              Coupon Applied
-            </p>
-            <p className="mt-1 text-xs font-bold tracking-wider text-[#25231f]">
-              {appliedCoupon.code}
-            </p>
-          </div>
+                  <span className="font-medium">
+                    {formatPrice(cartTotal)}
+                  </span>
+                </div>
 
-          <span className="text-sm font-semibold text-green-700">
-            -{formatPrice(discountAmount)}
-          </span>
-        </div>
-      </div>
-    )}
+                {/* APPLIED COUPON */}
+                {appliedCoupon && discountAmount > 0 && (
+                  <div className="rounded-lg border border-[#e8e0d3] bg-[#faf8f4] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-[#987b53]">
+                          Coupon Applied
+                        </p>
 
-    {/* DISCOUNT */}
-    {discountAmount > 0 && (
-      <div className="flex justify-between text-sm">
-        <span className="text-gray-500">
-          Coupon Discount
-        </span>
-        <span className="font-medium text-green-700">
-          -{formatPrice(discountAmount)}
-        </span>
-      </div>
-    )}
+                        <p className="mt-1 text-xs font-bold tracking-wider text-[#25231f]">
+                          {appliedCoupon.code}
+                        </p>
+                      </div>
 
-    {/* SHIPPING */}
-    <div className="flex justify-between text-sm">
-      <span className="text-gray-500">Shipping</span>
-      <span className="font-medium">
-        {shippingFee === 0 && cartItems.length > 0
-          ? "FREE"
-          : formatPrice(shippingFee)}
-      </span>
-    </div>
+                      <span className="text-sm font-semibold text-green-700">
+                        -{formatPrice(discountAmount)}
+                      </span>
+                    </div>
+                  </div>
+                )}
 
-    {/* FREE SHIPPING MESSAGE */}
-    {cartTotal > 0 && cartTotal < 10000 && (
-      <div className="rounded-lg bg-[#faf8f4] p-3">
-        <p className="text-xs leading-5 text-[#987b53]">
-          Add {formatPrice(10000 - cartTotal)} more for
-          complimentary shipping.
-        </p>
-      </div>
-    )}
+                {/* DISCOUNT */}
+                {discountAmount > 0 && (
+                  <div className="flex justify-between text-sm">
+                    <span className="text-gray-500">
+                      Coupon Discount
+                    </span>
 
-    {/* FINAL TOTAL */}
-    <div className="border-t border-dashed border-[#e8e4dc] pt-5">
-      <div className="flex items-center justify-between">
-        <span className="font-serif text-xl text-[#25231f]">
-          Total
-        </span>
+                    <span className="font-medium text-green-700">
+                      -{formatPrice(discountAmount)}
+                    </span>
+                  </div>
+                )}
 
-        <strong className="text-xl text-[#a58b65]">
-          {formatPrice(grandTotal)}
-        </strong>
-      </div>
-    </div>
-  </div>
+                {/* SHIPPING */}
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-500">
+                    Shipping
+                  </span>
 
-  {/* PLACE ORDER */}
-  <button
-    type="submit"
-    form="checkout-form"
-    disabled={cartItems.length === 0 || loading}
-    className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#25231f] px-5 py-4 text-xs font-semibold tracking-[0.2em] text-white transition duration-300 hover:bg-[#a58b65] disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    {loading ? (
-      <>
-        <LoaderCircle size={17} className="animate-spin" />
-        PLACING ORDER...
-      </>
-    ) : (
-      `PLACE ORDER — ${formatPrice(grandTotal)}`
-    )}
-  </button>
+                  <span className="font-medium">
+                    {shippingFee === 0 && cartItems.length > 0
+                      ? "FREE"
+                      : formatPrice(shippingFee)}
+                  </span>
+                </div>
 
-  {orderMessage && (
-    <p className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
-      {orderMessage}
-    </p>
-  )}
+                {/* FREE SHIPPING MESSAGE */}
+                {cartTotal > 0 && cartTotal < 10000 && (
+                  <div className="rounded-lg bg-[#faf8f4] p-3">
+                    <p className="text-xs leading-5 text-[#987b53]">
+                      Add {formatPrice(10000 - cartTotal)} more
+                      for complimentary shipping.
+                    </p>
+                  </div>
+                )}
 
-  <div className="mt-5 flex items-center justify-center gap-2 text-xs text-gray-400">
-    <ShieldCheck size={16} />
-    Secure checkout experience
-  </div>
+                {/* FINAL TOTAL */}
+                <div className="border-t border-dashed border-[#e8e4dc] pt-5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-serif text-xl text-[#25231f]">
+                      Total
+                    </span>
 
-  <Link
-    to="/cart"
-    className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-gray-500 transition hover:text-[#a58b65]"
-  >
-    <ArrowLeft size={15} />
-    RETURN TO BAG
-  </Link>
-</div>
+                    <strong className="text-xl text-[#a58b65]">
+                      {formatPrice(grandTotal)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              {/* PLACE ORDER */}
+              <button
+                type="submit"
+                form="checkout-form"
+                disabled={cartItems.length === 0 || loading}
+                className="mt-7 flex w-full items-center justify-center gap-3 rounded-full bg-[#25231f] px-5 py-4 text-xs font-semibold tracking-[0.2em] text-white transition duration-300 hover:bg-[#a58b65] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loading ? (
+                  <>
+                    <LoaderCircle
+                      size={17}
+                      className="animate-spin"
+                    />
+                    PLACING ORDER...
+                  </>
+                ) : (
+                  `PLACE ORDER — ${formatPrice(grandTotal)}`
+                )}
+              </button>
+
+              {orderMessage && (
+                <p className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-600">
+                  {orderMessage}
+                </p>
+              )}
+
+              <div className="mt-5 flex items-center justify-center gap-2 text-xs text-gray-400">
+                <ShieldCheck size={16} />
+                Secure checkout experience
+              </div>
+
+              <Link
+                to="/cart"
+                className="mt-5 flex items-center justify-center gap-2 text-xs font-semibold tracking-wider text-gray-500 transition hover:text-[#a58b65]"
+              >
+                <ArrowLeft size={15} />
+                RETURN TO BAG
+              </Link>
+            </div>
           </div>
 
           <div className="mt-5 flex items-center justify-center gap-3 rounded-xl border border-[#eeeae3] bg-white p-4 text-xs text-gray-500">
-            <Truck size={19} className="text-[#a58b65]" />
+            <Truck
+              size={19}
+              className="text-[#a58b65]"
+            />
             Complimentary shipping on orders above PKR 10,000
           </div>
         </aside>

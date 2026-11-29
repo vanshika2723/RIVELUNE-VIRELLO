@@ -25,6 +25,8 @@ import {
   Wallet,
   LoaderCircle,
   Repeat,
+  Menu,
+  TrendingUp,
 } from "lucide-react";
 
 const API_URL =
@@ -36,7 +38,11 @@ const formatPrice = (price) =>
 const formatDate = (date) => {
   if (!date) return "N/A";
 
-  return new Date(date).toLocaleDateString("en-PK", {
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
+  return parsedDate.toLocaleDateString("en-PK", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -44,15 +50,33 @@ const formatDate = (date) => {
 };
 
 const statusStyles = {
-  "Pending Confirmation": "bg-amber-50 text-amber-700 border-amber-200",
-  Confirmed: "bg-blue-50 text-blue-700 border-blue-200",
-  Processing: "bg-violet-50 text-violet-700 border-violet-200",
-  Dispatched: "bg-indigo-50 text-indigo-700 border-indigo-200",
-  "Out for Delivery": "bg-orange-50 text-orange-700 border-orange-200",
-  Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  Cancelled: "bg-red-50 text-red-700 border-red-200",
-  Returned: "bg-rose-50 text-rose-700 border-rose-200",
+  "Pending Confirmation":
+    "bg-amber-50 text-amber-700 border-amber-200",
+  Confirmed:
+    "bg-blue-50 text-blue-700 border-blue-200",
+  Processing:
+    "bg-violet-50 text-violet-700 border-violet-200",
+  Dispatched:
+    "bg-indigo-50 text-indigo-700 border-indigo-200",
+  "Out for Delivery":
+    "bg-orange-50 text-orange-700 border-orange-200",
+  Delivered:
+    "bg-emerald-50 text-emerald-700 border-emerald-200",
+  Cancelled:
+    "bg-red-50 text-red-700 border-red-200",
+  Returned:
+    "bg-rose-50 text-rose-700 border-rose-200",
 };
+
+const menuItems = [
+  { label: "Dashboard", icon: LayoutDashboard, path: "/admin" },
+  { label: "Orders", icon: ShoppingBag, path: "/admin/orders" },
+  { label: "Payments", icon: CreditCard, path: "/admin/payments" },
+  { label: "Products", icon: Package, path: "/admin/products" },
+  { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
+  { label: "Customers", icon: Users, path: "/admin/customers" },
+  { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
+];
 
 function AdminCustomers() {
   const navigate = useNavigate();
@@ -66,6 +90,7 @@ function AdminCustomers() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [error, setError] = useState("");
   const [detailsError, setDetailsError] = useState("");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const getToken = () =>
     sessionStorage.getItem("rivelune_admin_token");
@@ -78,6 +103,11 @@ function AdminCustomers() {
       setError("");
 
       const token = getToken();
+
+      if (!token) {
+        navigate("/admin/login");
+        return [];
+      }
 
       const response = await fetch(`${API_URL}/admin/customers`, {
         headers: {
@@ -94,10 +124,15 @@ function AdminCustomers() {
       }
 
       if (!response.ok || !data.success) {
-        throw new Error(data.message || "Failed to load customers.");
+        throw new Error(
+          data.message || "Failed to load customers."
+        );
       }
 
-      const fetchedCustomers = data.customers || [];
+      const fetchedCustomers = Array.isArray(data.customers)
+        ? data.customers
+        : [];
+
       setCustomers(fetchedCustomers);
 
       return fetchedCustomers;
@@ -224,86 +259,118 @@ function AdminCustomers() {
     <span
       className={`inline-flex items-center rounded-full border px-3 py-1.5 text-[10px] font-semibold ${
         statusStyles[status] ||
-        "bg-gray-50 text-gray-600 border-gray-200"
+        "bg-slate-50 text-slate-600 border-slate-200"
       }`}
     >
       {status || "Unknown"}
     </span>
   );
 
+  // ==========================================
+  // SIDEBAR CONTENT
+  // ==========================================
+  const SidebarContent = () => (
+    <>
+      <div className="border-b border-slate-100 px-6 py-7">
+        <h1 className="text-2xl font-serif tracking-[0.15em] text-[#a58b65]">
+          RIVELUNE
+        </h1>
+        <p className="mt-1 text-[10px] tracking-[0.2em] text-slate-400">
+          ADMIN WORKSPACE
+        </p>
+      </div>
+
+      <div className="px-5 py-5">
+        <p className="mb-3 px-2 text-[10px] font-semibold tracking-[0.15em] text-slate-400">
+          MAIN MENU
+        </p>
+
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          const active = item.label === "Customers";
+
+          return (
+            <button
+              key={item.label}
+              onClick={() => {
+                navigate(item.path);
+                setSidebarOpen(false);
+              }}
+              className={`mb-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
+                active
+                  ? "bg-slate-900 font-semibold text-white shadow-sm"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+              }`}
+            >
+              <Icon size={18} />
+              {item.label}
+
+              {active && (
+                <ChevronRight size={15} className="ml-auto" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-auto border-t border-slate-100 p-5">
+        <button
+          onClick={() => navigate("/admin/settings")}
+          className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+        >
+          <Settings size={18} />
+          Settings
+        </button>
+      </div>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-[#f8f9fc] text-slate-800">
 
-      {/* SIDEBAR */}
-      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[250px] border-r border-slate-200 bg-white lg:flex lg:flex-col">
-
-        <div className="border-b border-slate-100 px-6 py-7">
-          <h1 className="text-2xl font-serif tracking-[0.15em] text-[#a58b65]">
-            RIVELUNE
-          </h1>
-          <p className="mt-1 text-[10px] tracking-[0.2em] text-slate-400">
-            ADMIN WORKSPACE
-          </p>
-        </div>
-
-        <div className="px-5 py-5">
-          <p className="mb-3 text-[10px] font-semibold tracking-[0.15em] text-slate-400">
-            MAIN MENU
-          </p>
-
-          {[
-            { label: "Dashboard", icon: LayoutDashboard, path: "/admin" },
-            { label: "Orders", icon: ShoppingBag, path: "/admin/orders" },
-            { label: "Payments", icon: CreditCard, path: "/admin/payments" },
-            { label: "Products", icon: Package, path: "/admin/products" },
-            { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
-            { label: "Customers", icon: Users, path: "/admin/customers" },
-            { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
-          ].map((item) => {
-            const Icon = item.icon;
-
-            return (
-              <button
-                key={item.label}
-                onClick={() => navigate(item.path)}
-                className={`mb-1 flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm transition ${
-                  item.label === "Customers"
-                    ? "bg-[#f4eee6] font-semibold text-[#a58b65]"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                }`}
-              >
-                <Icon size={18} />
-                {item.label}
-
-                {item.label === "Customers" && (
-                  <ChevronRight size={15} className="ml-auto" />
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-auto border-t border-slate-100 p-5">
-          <button
-            onClick={() => navigate("/admin/settings")}
-            className="flex w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-slate-500 hover:bg-slate-50"
-          >
-            <Settings size={18} />
-            Settings
-          </button>
-        </div>
+      {/* DESKTOP SIDEBAR */}
+      <aside className="fixed left-0 top-0 z-30 hidden h-screen w-[255px] border-r border-slate-200 bg-white lg:flex lg:flex-col">
+        <SidebarContent />
       </aside>
 
+      {/* MOBILE SIDEBAR */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-slate-900/40"
+            onClick={() => setSidebarOpen(false)}
+          />
+
+          <aside className="relative flex h-full w-[270px] flex-col bg-white shadow-2xl">
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="absolute right-4 top-5 z-10 rounded-lg border border-slate-200 p-2 text-slate-500"
+            >
+              <X size={17} />
+            </button>
+            <SidebarContent />
+          </aside>
+        </div>
+      )}
+
       {/* MAIN */}
-      <main className="lg:ml-[250px]">
+      <main className="lg:ml-[255px]">
 
         {/* TOPBAR */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/90 px-5 py-4 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-5 py-4 backdrop-blur sm:px-8">
 
           <div className="flex items-center gap-3">
+
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50 lg:hidden"
+            >
+              <Menu size={18} />
+            </button>
+
             <button
               onClick={() => navigate("/admin")}
-              className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
+              className="hidden rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50 sm:block"
             >
               <ArrowLeft size={17} />
             </button>
@@ -318,28 +385,35 @@ function AdminCustomers() {
             </div>
           </div>
 
-          <button
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
-          >
-            <RefreshCw
-              size={15}
-              className={refreshing ? "animate-spin" : ""}
-            />
-            Refresh
-          </button>
+          <div className="flex items-center gap-3">
+
+            <span className="hidden rounded-full bg-slate-100 px-3 py-2 text-[10px] font-semibold tracking-wider text-slate-600 sm:block">
+              ADMIN WORKSPACE
+            </span>
+
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 transition hover:border-[#a58b65] hover:text-[#a58b65] disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={refreshing ? "animate-spin" : ""}
+              />
+              <span className="hidden sm:inline">Refresh</span>
+            </button>
+          </div>
         </header>
 
         <div className="p-5 sm:p-8">
 
           {/* PAGE TITLE */}
           <div className="mb-8">
-            <p className="text-[10px] font-semibold tracking-[0.25em] text-[#a58b65]">
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-[#a58b65]">
               STORE RELATIONSHIPS
             </p>
 
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-800">
+            <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
               Customers
             </h1>
 
@@ -356,13 +430,13 @@ function AdminCustomers() {
                 label: "Total Customers",
                 value: totalCustomers,
                 icon: Users,
-                color: "bg-blue-50 text-blue-600",
+                color: "bg-[#f4eee6] text-[#a58b65]",
               },
               {
                 label: "Total Orders",
                 value: totalOrders,
                 icon: ShoppingCart,
-                color: "bg-violet-50 text-violet-600",
+                color: "bg-slate-100 text-slate-700",
               },
               {
                 label: "Repeat Customers",
@@ -382,7 +456,7 @@ function AdminCustomers() {
               return (
                 <div
                   key={stat.label}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md"
                 >
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-medium text-slate-500">
@@ -394,12 +468,59 @@ function AdminCustomers() {
                     </div>
                   </div>
 
-                  <h3 className="mt-4 text-2xl font-bold text-slate-800">
+                  <h3 className="mt-4 break-words text-2xl font-bold text-slate-900">
                     {stat.value}
                   </h3>
                 </div>
               );
             })}
+          </div>
+
+          {/* CUSTOMER INSIGHT */}
+          <div className="mb-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500">
+                  Average Customer Spend
+                </p>
+
+                <h3 className="mt-2 text-2xl font-bold text-slate-900">
+                  {formatPrice(averageSpent)}
+                </h3>
+
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Average spending per customer
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-[#f4eee6] p-3 text-[#a58b65]">
+                <TrendingUp size={22} />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div>
+                <p className="text-xs font-medium text-slate-500">
+                  Repeat Customer Rate
+                </p>
+
+                <h3 className="mt-2 text-2xl font-bold text-slate-900">
+                  {totalCustomers > 0
+                    ? `${((repeatCustomers / totalCustomers) * 100).toFixed(1)}%`
+                    : "0%"}
+                </h3>
+
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Customers with more than one order
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
+                <Repeat size={22} />
+              </div>
+            </div>
+
           </div>
 
           {/* CUSTOMER TABLE */}
@@ -411,7 +532,7 @@ function AdminCustomers() {
               <div className="flex flex-wrap items-center justify-between gap-4">
 
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-800">
+                  <h2 className="text-lg font-bold text-slate-900">
                     All Customers
                   </h2>
 
@@ -431,7 +552,7 @@ function AdminCustomers() {
                     placeholder="Search name, email, phone..."
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[#a58b65] focus:bg-white"
+                    className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-xs outline-none transition focus:border-[#a58b65] focus:ring-2 focus:ring-[#a58b65]/10"
                   />
                 </div>
 
@@ -443,15 +564,15 @@ function AdminCustomers() {
                 <select
                   value={customerFilter}
                   onChange={(e) => setCustomerFilter(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600 outline-none focus:border-[#a58b65]"
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-600 outline-none transition focus:border-[#a58b65]"
                 >
                   <option value="All">All Customers</option>
                   <option value="Repeat">Repeat Customers</option>
                   <option value="Single">Single Order Customers</option>
                 </select>
 
-                <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
-                  <Wallet size={14} />
+                <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs text-slate-500">
+                  <Wallet size={14} className="text-[#a58b65]" />
                   Average Spend: {formatPrice(averageSpent)}
                 </div>
 
@@ -477,7 +598,7 @@ function AdminCustomers() {
               <div className="flex min-h-[300px] items-center justify-center">
                 <LoaderCircle
                   className="animate-spin text-[#a58b65]"
-                  size={28}
+                  size={30}
                 />
               </div>
             ) : (
@@ -502,7 +623,7 @@ function AdminCustomers() {
                     {filteredCustomers.map((customer) => (
                       <tr
                         key={customer.id}
-                        className="transition hover:bg-slate-50/70"
+                        className="transition-colors hover:bg-slate-50"
                       >
 
                         <td className="px-6 py-5">
@@ -512,7 +633,7 @@ function AdminCustomers() {
                             </div>
 
                             <div>
-                              <p className="text-xs font-semibold text-slate-800">
+                              <p className="text-xs font-semibold text-slate-900">
                                 {customer.customer_name || "Unknown"}
                               </p>
 
@@ -544,7 +665,7 @@ function AdminCustomers() {
                         </td>
 
                         <td className="px-6 py-5">
-                          <span className="inline-flex rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+                          <span className="inline-flex rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
                             {customer.total_orders || 0}
                           </span>
 
@@ -555,7 +676,7 @@ function AdminCustomers() {
                           )}
                         </td>
 
-                        <td className="px-6 py-5 text-xs font-semibold text-slate-800">
+                        <td className="px-6 py-5 text-xs font-semibold text-slate-900">
                           {formatPrice(customer.total_spent)}
                         </td>
 
@@ -567,7 +688,7 @@ function AdminCustomers() {
                           <button
                             onClick={() => handleViewCustomer(customer)}
                             disabled={detailsLoading}
-                            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-600 transition hover:border-[#a58b65] hover:text-[#a58b65] disabled:opacity-50"
+                            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-[#a58b65] hover:text-[#a58b65] disabled:opacity-50"
                           >
                             <Eye size={14} />
                             View
@@ -585,7 +706,7 @@ function AdminCustomers() {
                             className="mx-auto text-slate-300"
                           />
 
-                          <p className="mt-4 text-sm font-medium text-slate-600">
+                          <p className="mt-4 text-sm font-semibold text-slate-600">
                             No customers found
                           </p>
 
@@ -602,14 +723,32 @@ function AdminCustomers() {
             )}
           </div>
 
+          {/* FOOTER */}
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-5">
+            <p className="text-[11px] text-slate-400">
+              RIVELUNE Admin Workspace
+            </p>
+
+            <p className="text-[11px] text-slate-400">
+              Customer Management
+            </p>
+          </div>
+
         </div>
       </main>
 
       {/* CUSTOMER DETAILS MODAL */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setSelectedCustomer(null);
+            }
+          }}
+        >
 
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
 
             {/* MODAL HEADER */}
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white p-5 sm:p-6">
@@ -619,8 +758,8 @@ function AdminCustomers() {
                   CUSTOMER PROFILE
                 </p>
 
-                <h2 className="mt-2 text-xl font-bold text-slate-800">
-                  {selectedCustomer.customer_name}
+                <h2 className="mt-2 text-xl font-bold text-slate-900">
+                  {selectedCustomer.customer_name || "Customer"}
                 </h2>
 
                 <p className="mt-1 text-xs text-slate-400">
@@ -630,18 +769,18 @@ function AdminCustomers() {
 
               <button
                 onClick={() => setSelectedCustomer(null)}
-                className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-slate-50"
+                className="rounded-lg border border-slate-200 p-2 text-slate-500 transition hover:bg-slate-50"
               >
                 <X size={18} />
               </button>
             </div>
 
             {/* MODAL BODY */}
-            <div className="space-y-6 p-5 sm:p-6">
+            <div className="space-y-7 p-5 sm:p-6">
 
               {/* CUSTOMER INFORMATION */}
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                <h3 className="mb-3 text-sm font-bold text-slate-900">
                   Customer Information
                 </h3>
 
@@ -655,7 +794,7 @@ function AdminCustomers() {
                     },
                     {
                       label: "Email Address",
-                      value: selectedCustomer.email || "N/A",
+                      value: selectedCustomer.email,
                       icon: Mail,
                     },
                     {
@@ -684,9 +823,9 @@ function AdminCustomers() {
                     return (
                       <div
                         key={item.label}
-                        className="flex items-start gap-3 rounded-xl bg-slate-50 p-4"
+                        className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-4"
                       >
-                        <div className="rounded-lg bg-white p-2 text-[#a58b65]">
+                        <div className="rounded-lg bg-white p-2 text-[#a58b65] shadow-sm">
                           <Icon size={16} />
                         </div>
 
@@ -705,7 +844,7 @@ function AdminCustomers() {
 
                 </div>
 
-                <div className="mt-3 rounded-xl bg-slate-50 p-4">
+                <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-4">
                   <p className="text-[10px] font-semibold tracking-wider text-slate-400">
                     DELIVERY ADDRESS
                   </p>
@@ -718,47 +857,47 @@ function AdminCustomers() {
 
               {/* CUSTOMER SUMMARY */}
               <div>
-                <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                <h3 className="mb-3 text-sm font-bold text-slate-900">
                   Purchase Summary
                 </h3>
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
 
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-slate-500">
                         Total Orders
                       </p>
-                      <ShoppingBag size={17} className="text-blue-500" />
+                      <ShoppingBag size={17} className="text-[#a58b65]" />
                     </div>
 
-                    <h3 className="mt-3 text-2xl font-bold text-slate-800">
+                    <h3 className="mt-3 text-2xl font-bold text-slate-900">
                       {selectedCustomer.total_orders || 0}
                     </h3>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-slate-500">
                         Total Spent
                       </p>
-                      <Wallet size={17} className="text-emerald-500" />
+                      <Wallet size={17} className="text-emerald-600" />
                     </div>
 
-                    <h3 className="mt-3 text-xl font-bold text-slate-800">
+                    <h3 className="mt-3 break-words text-xl font-bold text-slate-900">
                       {formatPrice(selectedCustomer.total_spent)}
                     </h3>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200 p-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4">
                     <div className="flex items-center justify-between">
                       <p className="text-xs text-slate-500">
                         Last Order
                       </p>
-                      <CalendarDays size={17} className="text-violet-500" />
+                      <CalendarDays size={17} className="text-violet-600" />
                     </div>
 
-                    <h3 className="mt-3 text-sm font-bold text-slate-800">
+                    <h3 className="mt-3 text-sm font-bold text-slate-900">
                       {formatDate(selectedCustomer.last_order_date)}
                     </h3>
                   </div>
@@ -770,7 +909,7 @@ function AdminCustomers() {
                     <p className="text-[10px] font-semibold tracking-wider text-slate-400">
                       FIRST ORDER
                     </p>
-                    <p className="mt-2 text-sm font-medium text-slate-700">
+                    <p className="mt-2 text-sm font-semibold text-slate-700">
                       {formatDate(selectedCustomer.first_order_date)}
                     </p>
                   </div>
@@ -779,7 +918,7 @@ function AdminCustomers() {
                     <p className="text-[10px] font-semibold tracking-wider text-slate-400">
                       CUSTOMER TYPE
                     </p>
-                    <p className="mt-2 text-sm font-medium text-slate-700">
+                    <p className="mt-2 text-sm font-semibold text-slate-700">
                       {Number(selectedCustomer.total_orders || 0) > 1
                         ? "Repeat Customer"
                         : "Single Order Customer"}
@@ -792,7 +931,7 @@ function AdminCustomers() {
               <div>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-sm font-semibold text-slate-800">
+                    <h3 className="text-sm font-bold text-slate-900">
                       Order History
                     </h3>
 
@@ -814,8 +953,8 @@ function AdminCustomers() {
                       <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-4">
 
                         <div>
-                          <p className="text-xs font-semibold text-slate-800">
-                            {order.order_number}
+                          <p className="text-xs font-bold text-slate-900">
+                            {order.order_number || `Order #${order.id}`}
                           </p>
 
                           <p className="mt-1 text-[10px] text-slate-400">
@@ -825,6 +964,7 @@ function AdminCustomers() {
 
                         <div className="flex flex-wrap items-center gap-2">
                           <StatusBadge status={order.order_status} />
+
                           <span className="text-sm font-bold text-[#a58b65]">
                             {formatPrice(order.total_amount)}
                           </span>
@@ -835,10 +975,10 @@ function AdminCustomers() {
                       {/* ORDER ITEMS */}
                       <div className="space-y-3 p-4">
 
-                        {(order.items || []).map((item) => (
+                        {(order.items || []).map((item, index) => (
                           <div
-                            key={item.id}
-                            className="flex gap-3"
+                            key={item.id || `${order.id}-${index}`}
+                            className="flex items-center gap-3"
                           >
                             <div className="h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
                               <img
@@ -846,54 +986,64 @@ function AdminCustomers() {
                                   item.product_image ||
                                   "https://placehold.co/100"
                                 }
-                                alt={item.product_name}
+                                alt={item.product_name || "Product"}
                                 className="h-full w-full object-cover"
+                                onError={(e) => {
+                                  e.currentTarget.src =
+                                    "https://placehold.co/100";
+                                }}
                               />
                             </div>
 
                             <div className="min-w-0 flex-1">
                               <p className="text-xs font-semibold text-slate-800">
-                                {item.product_name}
+                                {item.product_name || "Product"}
                               </p>
 
                               <p className="mt-1 text-[11px] text-slate-500">
-                                Size: {item.size} · Color: {item.color || "N/A"}
+                                Size: {item.size || "N/A"} · Color: {item.color || "N/A"}
                               </p>
 
                               <p className="mt-1 text-[11px] text-slate-500">
-                                Quantity: {item.quantity}
+                                Quantity: {item.quantity || 0}
                               </p>
                             </div>
 
-                            <p className="shrink-0 text-xs font-semibold text-slate-700">
+                            <p className="shrink-0 text-xs font-bold text-slate-700">
                               {formatPrice(item.total_price)}
                             </p>
                           </div>
                         ))}
 
+                        {(!order.items || order.items.length === 0) && (
+                          <p className="py-4 text-center text-xs text-slate-400">
+                            No product items available.
+                          </p>
+                        )}
+
                       </div>
 
                       {/* ORDER FOOTER */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3">
+                      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 px-4 py-3">
 
                         <div>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-[10px] font-semibold text-slate-400">
                             PAYMENT METHOD
                           </p>
 
                           <p className="mt-1 text-xs font-medium capitalize text-slate-700">
                             {order.payment_method === "cod"
                               ? "Cash on Delivery"
-                              : order.payment_method}
+                              : order.payment_method || "N/A"}
                           </p>
                         </div>
 
                         <div>
-                          <p className="text-[10px] text-slate-400">
+                          <p className="text-[10px] font-semibold text-slate-400">
                             PAYMENT STATUS
                           </p>
 
-                          <p className="mt-1 text-xs font-medium text-slate-700">
+                          <p className="mt-1 text-xs font-medium capitalize text-slate-700">
                             {order.payment_status || "N/A"}
                           </p>
                         </div>
@@ -911,7 +1061,7 @@ function AdminCustomers() {
                         className="mx-auto text-slate-300"
                       />
 
-                      <p className="mt-3 text-sm text-slate-500">
+                      <p className="mt-3 text-sm font-medium text-slate-500">
                         No order history available.
                       </p>
                     </div>
@@ -926,7 +1076,7 @@ function AdminCustomers() {
             <div className="border-t border-slate-100 bg-slate-50 p-5 text-right">
               <button
                 onClick={() => setSelectedCustomer(null)}
-                className="rounded-lg bg-slate-800 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#a58b65]"
+                className="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#a58b65]"
               >
                 Close Details
               </button>
@@ -939,7 +1089,7 @@ function AdminCustomers() {
       {/* CUSTOMER DETAILS LOADING / ERROR */}
       {(detailsLoading || detailsError) && !selectedCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-8 text-center shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-2xl">
 
             {detailsLoading ? (
               <>
@@ -966,7 +1116,7 @@ function AdminCustomers() {
 
                 <button
                   onClick={() => setDetailsError("")}
-                  className="mt-5 rounded-lg bg-slate-800 px-5 py-2.5 text-xs font-semibold text-white"
+                  className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#a58b65]"
                 >
                   Close
                 </button>

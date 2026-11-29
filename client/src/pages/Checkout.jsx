@@ -1,5 +1,8 @@
 
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
 import { Link } from "react-router-dom";
 import {
   ArrowLeft,
@@ -29,7 +32,18 @@ const {
   discountAmount,
   discountedTotal,
 } = useCart();
+const navigate = useNavigate();
 
+useEffect(() => {
+  const token = sessionStorage.getItem("rivelune_customer_token");
+
+  if (!token) {
+    navigate("/login", {
+      replace: true,
+      state: { from: "/checkout" },
+    });
+  }
+}, [navigate]);
   const [paymentMethod, setPaymentMethod] = useState("cod");
   const [loading, setLoading] = useState(false);
   const [orderMessage, setOrderMessage] = useState("");
@@ -101,15 +115,16 @@ console.table(payload.items);
 console.log("ORDER PAYLOAD:", payload);
 console.table(payload.items);
     try {
-      const response = await fetch(`${API_URL}/orders`, {
+     const token = sessionStorage.getItem("rivelune_customer_token");
 
-        
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
+const response = await fetch(`${API_URL}/orders`, {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify(payload),
+});
       
 
       const data = await response.json();

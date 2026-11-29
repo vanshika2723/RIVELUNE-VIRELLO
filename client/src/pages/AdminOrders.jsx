@@ -87,41 +87,15 @@ const orderStatuses = [
 ];
 
 const navigationItems = [
-  {
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    path: "/admin",
-  },
-  {
-    label: "Orders",
-    icon: ShoppingBag,
-    path: "/admin/orders",
-  },
-  {
-    label: "Payments",
-    icon: CreditCard,
-    path: "/admin/payments",
-  },
-  {
-    label: "Products",
-    icon: Package,
-    path: "/admin/products",
-  },
-  {
-    label: "Inventory",
-    icon: Boxes,
-    path: "/admin/inventory",
-  },
-  {
-    label: "Customers",
-    icon: Users,
-    path: "/admin/customers",
-  },
-  {
-    label: "Coupons",
-    icon: Ticket,
-    path: "/admin/coupons",
-  },
+  { label: "Dashboard", icon: LayoutDashboard, path: "/admin/dashboard" },
+  { label: "Orders", icon: ShoppingBag, path: "/admin/orders" },
+  { label: "Payments", icon: CreditCard, path: "/admin/payments" },
+  { label: "Products", icon: Package, path: "/admin/products" },
+  { label: "Inventory", icon: Boxes, path: "/admin/inventory" },
+  { label: "Customers", icon: Users, path: "/admin/customers" },
+  { label: "Coupons", icon: Ticket, path: "/admin/coupons" },
+  { label: "Shipping", icon: Truck, path: "/admin/shipping" },
+  { label: "Returns", icon: RefreshCw, path: "/admin/returns" },
 ];
 
 function AdminOrders() {

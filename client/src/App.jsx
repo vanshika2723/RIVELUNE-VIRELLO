@@ -9,7 +9,8 @@ import Hero from "./components/Hero";
 import Collections from "./components/Collections";
 import NewArrivals from "./components/NewArrivals";
 import BrandBenefits from "./components/BrandBenefits";
-
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Shop from "./pages/Shop";
@@ -69,7 +70,9 @@ export default function App() {
       <Routes>
         {/* Customer Homepage */}
         <Route path="/" element={<Home />} />
-
+{/* Customer Authentication */}
+<Route path="/login" element={<Login />} />
+<Route path="/register" element={<Register />} />
         {/* Customer Pages */}
         <Route path="/about" element={<About />} />
         <Route path="/contact" element={<Contact />} />

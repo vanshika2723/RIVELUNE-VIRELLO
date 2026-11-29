@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useCart } from "../context/CartContext";
 
@@ -10,12 +10,15 @@ import {
   X,
   ArrowRight,
   Heart,
+  User,
+  LogOut,
 } from "lucide-react";
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [customer, setCustomer] = useState(null);
 
   const { cartCount, wishlistCount } = useCart();
 
@@ -23,6 +26,42 @@ export default function Navbar() {
   const location = useLocation();
 
   const closeMenu = () => setMenuOpen(false);
+
+  // Read customer session
+  useEffect(() => {
+    const updateCustomer = () => {
+      try {
+        const savedCustomer = sessionStorage.getItem("rivelune_customer");
+        const token = sessionStorage.getItem("rivelune_customer_token");
+
+        if (savedCustomer && token) {
+          setCustomer(JSON.parse(savedCustomer));
+        } else {
+          setCustomer(null);
+        }
+      } catch {
+        setCustomer(null);
+      }
+    };
+
+    updateCustomer();
+
+    window.addEventListener("storage", updateCustomer);
+
+    return () => {
+      window.removeEventListener("storage", updateCustomer);
+    };
+  }, [location.pathname]);
+
+  const handleLogout = () => {
+    sessionStorage.removeItem("rivelune_customer_token");
+    sessionStorage.removeItem("rivelune_customer");
+
+    setCustomer(null);
+    closeMenu();
+
+    navigate("/", { replace: true });
+  };
 
   const navLinks = [
     { name: "Men", path: "/shop/men" },
@@ -104,7 +143,6 @@ export default function Navbar() {
                 </Link>
               ))}
             </nav>
-
           </div>
 
           {/* CENTER LOGO */}
@@ -120,7 +158,7 @@ export default function Navbar() {
           </Link>
 
           {/* RIGHT SIDE */}
-          <div className="flex items-center gap-4 sm:gap-6">
+          <div className="flex items-center gap-3 sm:gap-5">
 
             {/* SEARCH */}
             <button
@@ -137,6 +175,40 @@ export default function Navbar() {
                 <Search size={21} strokeWidth={1.5} />
               )}
             </button>
+
+            {/* CUSTOMER LOGIN / ACCOUNT */}
+            {customer ? (
+              <div className="hidden items-center gap-3 sm:flex">
+                <div className="flex items-center gap-2 text-black">
+                  <User size={19} strokeWidth={1.5} />
+                  <span className="max-w-[100px] truncate text-[10px] font-medium uppercase tracking-wider">
+                    {customer.name?.split(" ")[0] || "Account"}
+                  </span>
+                </div>
+
+                <button
+                  onClick={handleLogout}
+                  className="text-[10px] font-medium uppercase tracking-wider text-gray-500 transition hover:text-black"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <Link
+                to="/login"
+                onClick={() => {
+                  closeMenu();
+                  setSearchOpen(false);
+                }}
+                className="hidden items-center gap-2 text-black transition hover:text-gray-500 sm:flex"
+                aria-label="Customer Login"
+              >
+                <User size={21} strokeWidth={1.5} />
+                <span className="text-[10px] font-medium uppercase tracking-wider">
+                  Login
+                </span>
+              </Link>
+            )}
 
             {/* WISHLIST */}
             <Link
@@ -177,13 +249,11 @@ export default function Navbar() {
             </Link>
 
           </div>
-
         </div>
 
         {/* SEARCH PANEL */}
         {searchOpen && (
           <div className="absolute left-0 top-full z-50 w-full border-b border-gray-200 bg-white px-5 py-6 shadow-md sm:px-10">
-
             <form
               onSubmit={handleSearch}
               className="mx-auto flex max-w-3xl items-center gap-3 border-b border-gray-300 pb-3"
@@ -241,14 +311,12 @@ export default function Navbar() {
                 ))}
               </div>
             </div>
-
           </div>
         )}
 
         {/* MOBILE MENU */}
         {menuOpen && (
           <div className="absolute left-0 top-full z-40 w-full border-b border-gray-200 bg-white shadow-md lg:hidden">
-
             <nav className="flex flex-col px-6 py-3">
 
               {navLinks.map((link) => (
@@ -275,6 +343,43 @@ export default function Navbar() {
                 {wishlistCount > 0 && `(${wishlistCount})`}
               </Link>
 
+              {/* MOBILE CUSTOMER ACCOUNT */}
+              {customer ? (
+                <>
+                  <div className="flex items-center gap-2 border-b border-gray-100 py-4 text-[11px] font-medium uppercase tracking-[2px] text-slate-900">
+                    <User size={16} />
+                    Welcome, {customer.name?.split(" ")[0] || "Customer"}
+                  </div>
+
+                  <button
+                    onClick={handleLogout}
+                    className="flex items-center gap-2 border-b border-gray-100 py-4 text-left text-[11px] font-medium uppercase tracking-[2px] text-gray-600 hover:text-black"
+                  >
+                    <LogOut size={16} />
+                    Logout
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={closeMenu}
+                    className="flex items-center gap-2 border-b border-gray-100 py-4 text-[11px] font-medium uppercase tracking-[2px] text-gray-700 hover:text-black"
+                  >
+                    <User size={16} />
+                    Customer Login
+                  </Link>
+
+                  <Link
+                    to="/register"
+                    onClick={closeMenu}
+                    className="border-b border-gray-100 py-4 text-[11px] font-medium uppercase tracking-[2px] text-gray-700 hover:text-black"
+                  >
+                    Create Account
+                  </Link>
+                </>
+              )}
+
               <Link
                 to="/about"
                 onClick={closeMenu}
@@ -298,14 +403,11 @@ export default function Navbar() {
               >
                 FAQ
               </Link>
-
             </nav>
-
           </div>
         )}
 
       </div>
-
     </header>
   );
 }

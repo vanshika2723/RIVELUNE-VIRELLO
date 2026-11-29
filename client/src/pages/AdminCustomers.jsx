@@ -15,6 +15,7 @@ import {
   ArrowLeft,
   ChevronRight,
   Eye,
+  Truck,
   X,
   UserRound,
   Mail,
